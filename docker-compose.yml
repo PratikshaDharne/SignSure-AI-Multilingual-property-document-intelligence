@@ -1,0 +1,35 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-signsure}
+      MYSQL_USER: ${MYSQL_USER:-signsure}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me-db}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-signsure}:${MYSQL_PASSWORD:-change-me-db}@db:3306/${MYSQL_DATABASE:-signsure}?charset=utf8mb4
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - appdata:/srv/data
+
+volumes:
+  dbdata:
+  appdata:
